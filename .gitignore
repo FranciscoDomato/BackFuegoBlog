@@ -1,0 +1,35 @@
+# Binarios compilados de Go
+BackFuegoBlog
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Archivos de prueba de Go
+*.test
+
+# Salida de cobertura de código
+*.out
+coverage.txt
+
+# Base de datos local de SQLite
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Configuración del editor (VS Code)
+.vscode/
+
+# Archivos de sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Archivos de entorno
+.env
+.env.local
+
+# Documentacion del back
+docs/
