@@ -20,7 +20,7 @@ func NewPostHandler(s *service.PostService) *PostHandler {
 
 // ---------- Públicos ----------
 
-// HandlePosts: GET /api/posts
+// HandlePosts: GET /posts
 func (h *PostHandler) HandlePosts(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Método no disponible", http.StatusMethodNotAllowed)
@@ -35,14 +35,14 @@ func (h *PostHandler) HandlePosts(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(posts)
 }
 
-// HandlePostBySlug: GET /api/posts/{slug}
+// HandlePostBySlug: GET /posts/{slug}
 func (h *PostHandler) HandlePostBySlug(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Método no disponible", http.StatusMethodNotAllowed)
 		return
 	}
 
-	slug := strings.TrimPrefix(r.URL.Path, "/api/posts/")
+	slug := strings.TrimPrefix(r.URL.Path, "/posts/")
 	slug = strings.TrimSuffix(slug, "/")
 	if slug == "" {
 		http.Error(w, "slug no proporcionado", http.StatusBadRequest)
@@ -60,7 +60,7 @@ func (h *PostHandler) HandlePostBySlug(w http.ResponseWriter, r *http.Request) {
 
 // ---------- Admin ----------
 
-// HandleAdminPosts: POST /api/admin/posts  (crear)
+// HandleAdminPosts: POST /admin/posts  (crear)
 func (h *PostHandler) HandleAdminPosts(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodPost:
@@ -83,10 +83,10 @@ func (h *PostHandler) HandleAdminPosts(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// HandleAdminPostByID: PUT/PATCH/DELETE /api/admin/posts/{id}
-// También maneja /api/admin/posts/{id}/publish con prefijo distinto (ver main).
+// HandleAdminPostByID: PUT/PATCH/DELETE /admin/posts/{id}
+// También maneja /admin/posts/{id}/publish con prefijo distinto (ver main).
 func (h *PostHandler) HandleAdminPostByID(w http.ResponseWriter, r *http.Request) {
-	raw := strings.TrimPrefix(r.URL.Path, "/api/admin/posts/")
+	raw := strings.TrimPrefix(r.URL.Path, "/admin/posts/")
 	raw = strings.TrimSuffix(raw, "/")
 
 	// Soporta /{id} y /{id}/publish

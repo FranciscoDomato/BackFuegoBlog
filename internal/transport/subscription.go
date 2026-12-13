@@ -16,7 +16,7 @@ func NewSubscriptionHandler(s *service.SubscriptionService) *SubscriptionHandler
 	return &SubscriptionHandler{service: s}
 }
 
-// HandleSubscribe: POST /api/subscriptions
+// HandleSubscribe: POST /subscriptions
 func (h *SubscriptionHandler) HandleSubscribe(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Método no disponible", http.StatusMethodNotAllowed)
@@ -40,7 +40,7 @@ func (h *SubscriptionHandler) HandleSubscribe(w http.ResponseWriter, r *http.Req
 	json.NewEncoder(w).Encode(sub)
 }
 
-// HandleConfirm: GET /api/subscriptions/confirm?token=...
+// HandleConfirm: GET /subscriptions/confirm?token=...
 func (h *SubscriptionHandler) HandleConfirm(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "Método no disponible", http.StatusMethodNotAllowed)
@@ -60,7 +60,7 @@ func (h *SubscriptionHandler) HandleConfirm(w http.ResponseWriter, r *http.Reque
 	json.NewEncoder(w).Encode(sub)
 }
 
-// HandleUnsubscribe: GET o POST /api/subscriptions/unsubscribe?token=... o body {token}
+// HandleUnsubscribe: GET o POST /subscriptions/unsubscribe?token=... o body {token}
 func (h *SubscriptionHandler) HandleUnsubscribe(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodPost {
 		http.Error(w, "Método no disponible", http.StatusMethodNotAllowed)
@@ -87,13 +87,13 @@ func (h *SubscriptionHandler) HandleUnsubscribe(w http.ResponseWriter, r *http.R
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// HandleUnsubscribeByToken: DELETE /api/subscriptions/{token}
+// HandleUnsubscribeByToken: DELETE /subscriptions/{token}
 func (h *SubscriptionHandler) HandleUnsubscribeByToken(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodDelete {
 		http.Error(w, "Método no disponible", http.StatusMethodNotAllowed)
 		return
 	}
-	token := strings.TrimPrefix(r.URL.Path, "/api/subscriptions/")
+	token := strings.TrimPrefix(r.URL.Path, "/subscriptions/")
 	token = strings.TrimSuffix(token, "/")
 	if token == "" {
 		http.Error(w, "token requerido", http.StatusBadRequest)
