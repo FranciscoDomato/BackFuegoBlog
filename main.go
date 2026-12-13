@@ -1,0 +1,109 @@
+package main
+
+import (
+	"database/sql"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+
+	"fuego-blog/internal/middleware"
+	"fuego-blog/internal/service"
+	"fuego-blog/internal/store"
+	"fuego-blog/internal/transport"
+
+	_ "modernc.org/sqlite"
+)
+
+func main() {
+	// API key para el script local que sube .md
+	if os.Getenv("BLOG_ADMIN_API_KEY") == "" {
+		_ = os.Setenv("BLOG_ADMIN_API_KEY", "cambia-esto-en-produccion")
+	}
+
+	db, err := sql.Open("sqlite", "./blog.db")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+
+	createTables(db)
+
+	// ---------- INICIALIZAR STORES ----------
+	postStore := store.NewPostStore(db)
+	subStore := store.NewSubscriptionStore(db)
+
+	// ---------- INICIALIZAR SERVICES ----------
+	// mailer nil por ahora: el servicio no manda correo pero sí marca notified_at.
+	postService := service.NewPostService(postStore, subStore, nil)
+	subService := service.NewSubscriptionService(subStore)
+
+	// ---------- INICIALIZAR HANDLERS ----------
+	postHandler := transport.NewPostHandler(postService)
+	subHandler := transport.NewSubscriptionHandler(subService)
+
+	// ---------- RUTAS PÚBLICAS ----------
+	http.HandleFunc("/posts", postHandler.HandlePosts)
+	http.HandleFunc("/posts/", postHandler.HandlePostBySlug)
+
+	http.HandleFunc("/subscriptions", subHandler.HandleSubscribe)
+	http.HandleFunc("/subscriptions/confirm", subHandler.HandleConfirm)
+	http.HandleFunc("/subscriptions/unsubscribe", subHandler.HandleUnsubscribe)
+	http.HandleFunc("/subscriptions/", subHandler.HandleUnsubscribeByToken)
+
+	// ---------- RUTAS ADMIN (API KEY) ----------
+	http.HandleFunc("/admin/posts", middleware.APIKeyMiddleware(postHandler.HandleAdminPosts))
+	http.HandleFunc("/admin/posts/", middleware.APIKeyMiddleware(postHandler.HandleAdminPostByID))
+
+	fmt.Println("🚀 Servidor ejecutándose en http://localhost:8080")
+	fmt.Println("\n📋 Endpoints disponibles:")
+	fmt.Println("\n 🔓 PÚBLICOS:")
+	fmt.Println("  GET    /posts")
+	fmt.Println("  GET    /posts/{slug}")
+	fmt.Println("  POST   /subscriptions")
+	fmt.Println("  GET    /subscriptions/confirm?token=...")
+	fmt.Println("  GET    /subscriptions/unsubscribe?token=...")
+	fmt.Println("  DELETE /subscriptions/{token}")
+	fmt.Println("\n 🔒 ADMIN (header X-API-Key: <BLOG_ADMIN_API_KEY>):")
+	fmt.Println("  POST   /admin/posts")
+	fmt.Println("  PUT    /admin/posts/{id}")
+	fmt.Println("  PATCH  /admin/posts/{id}")
+	fmt.Println("  PATCH  /admin/posts/{id}/publish")
+	fmt.Println("  DELETE /admin/posts/{id}")
+
+	log.Fatal(http.ListenAndServe(":8080", nil))
+}
+
+func createTables(db *sql.DB) {
+	posts := `
+	CREATE TABLE IF NOT EXISTS posts (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		title TEXT NOT NULL,
+		slug TEXT NOT NULL UNIQUE,
+		date TEXT NOT NULL,
+		author TEXT NOT NULL DEFAULT '',
+		excerpt TEXT NOT NULL DEFAULT '',
+		body TEXT NOT NULL DEFAULT '',
+		status TEXT NOT NULL DEFAULT 'draft',
+		notified_at TEXT,
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL
+	);`
+
+	subs := `
+	CREATE TABLE IF NOT EXISTS subscriptions (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		email TEXT NOT NULL UNIQUE,
+		status TEXT NOT NULL DEFAULT 'pending',
+		token TEXT NOT NULL UNIQUE,
+		created_at TEXT NOT NULL,
+		updated_at TEXT NOT NULL
+	);`
+
+	for name, q := range map[string]string{"posts": posts, "subscriptions": subs} {
+		if _, err := db.Exec(q); err != nil {
+			log.Fatalf("Error creando tabla %s: %v", name, err)
+		}
+		fmt.Printf("✅ Tabla %s creada/verificada\n", name)
+	}
+}
