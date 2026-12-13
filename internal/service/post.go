@@ -23,6 +23,10 @@ func NewPostService(s store.PostStore, subs store.SubscriptionStore, m Mailer) *
 	return &PostService{store: s, subs: subs, mailer: m}
 }
 
+func (s *PostService) GetAllAdmin() ([]*models.Post, error) {
+	return s.store.GetAll()
+}
+
 func (s *PostService) GetPublished() ([]*models.Post, error) {
 	return s.store.GetAllPublished()
 }

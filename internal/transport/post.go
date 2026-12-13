@@ -60,6 +60,17 @@ func (h *PostHandler) HandlePostBySlug(w http.ResponseWriter, r *http.Request) {
 
 // ---------- Admin ----------
 
+// HandleAdminGetAll: GET /admin/posts
+func (h *PostHandler) HandleAdminGetAll(w http.ResponseWriter, r *http.Request) {
+	posts, err := h.service.GetAllAdmin()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(posts)
+}
+
 // HandleAdminPosts: POST /admin/posts  (crear)
 func (h *PostHandler) HandleAdminPosts(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {

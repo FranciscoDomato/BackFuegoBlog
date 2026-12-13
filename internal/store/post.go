@@ -7,6 +7,7 @@ import (
 )
 
 type PostStore interface {
+	GetAll() ([]*models.Post, error)
 	GetAllPublished() ([]*models.Post, error)
 	GetPublishedBySlug(slug string) (*models.Post, error)
 	GetByID(id int) (*models.Post, error)
@@ -48,6 +49,25 @@ func scanPost(s interface {
 		p.NotifiedAt = &t
 	}
 	return p, nil
+}
+
+func (s *postStore) GetAll() ([]*models.Post, error) {
+	q := `SELECT ` + postCols + ` FROM posts ORDER BY date DESC`
+	rows, err := s.db.Query(q)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []*models.Post
+	for rows.Next() {
+		p, err := scanPost(rows)
+		if err != nil {
+			return nil, err
+		}
+		posts = append(posts, p)
+	}
+	return posts, rows.Err()
 }
 
 func (s *postStore) GetAllPublished() ([]*models.Post, error) {

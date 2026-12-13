@@ -52,7 +52,13 @@ func main() {
 	http.HandleFunc("/subscriptions/", subHandler.HandleUnsubscribeByToken)
 
 	// ---------- RUTAS ADMIN (API KEY) ----------
-	http.HandleFunc("/admin/posts", middleware.APIKeyMiddleware(postHandler.HandleAdminPosts))
+	http.HandleFunc("/admin/posts", middleware.APIKeyMiddleware(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			postHandler.HandleAdminGetAll(w, r)
+		} else {
+			postHandler.HandleAdminPosts(w, r) // Tu POST actual
+		}
+	}))
 	http.HandleFunc("/admin/posts/", middleware.APIKeyMiddleware(postHandler.HandleAdminPostByID))
 
 	fmt.Println("🚀 Servidor ejecutándose en http://localhost:8080")
@@ -65,6 +71,7 @@ func main() {
 	fmt.Println("  GET    /subscriptions/unsubscribe?token=...")
 	fmt.Println("  DELETE /subscriptions/{token}")
 	fmt.Println("\n 🔒 ADMIN (header X-API-Key: <BLOG_ADMIN_API_KEY>):")
+	fmt.Println("  GET    /admin/posts")
 	fmt.Println("  POST   /admin/posts")
 	fmt.Println("  PUT    /admin/posts/{id}")
 	fmt.Println("  PATCH  /admin/posts/{id}")
