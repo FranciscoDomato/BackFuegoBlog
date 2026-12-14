@@ -4,11 +4,13 @@ import os
 import requests
 import frontmatter
 from datetime import datetime
+import dotenv
 
-# --- CONFIGURACIÓN ---
-API_URL = "http://localhost:8080"
-API_KEY = "cambia-esto-en-produccion" # Tu BLOG_ADMIN_API_KEY
-# ---------------------
+# Carga el .env de la raíz del proyecto
+dotenv.load_dotenv()
+
+API_URL = os.getenv("BLOG_BASE_URL", "http://localhost:8080")
+API_KEY = os.getenv("BLOG_ADMIN_API_KEY")
 
 def main():
     if len(sys.argv) < 2:

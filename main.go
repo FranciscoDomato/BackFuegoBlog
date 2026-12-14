@@ -12,13 +12,24 @@ import (
 	"fuego-blog/internal/store"
 	"fuego-blog/internal/transport"
 
+	"github.com/joho/godotenv"
 	_ "modernc.org/sqlite"
 )
 
 func main() {
-	// API key para el script local que sube .md
-	if os.Getenv("BLOG_ADMIN_API_KEY") == "" {
-		_ = os.Setenv("BLOG_ADMIN_API_KEY", "cambia-esto-en-produccion")
+
+	if err := godotenv.Load(); err != nil {
+		log.Println("⚠️  No se encontró archivo .env, usando variables del sistema")
+	}
+
+	apiKey := os.Getenv("BLOG_ADMIN_API_KEY")
+	if apiKey == "" {
+		log.Fatal("❌ BLOG_ADMIN_API_KEY no está definida en el .env")
+	}
+
+	baseURL := os.Getenv("BLOG_BASE_URL")
+	if baseURL == "" {
+		baseURL = "http://localhost:8080" // Fallback por si no está
 	}
 
 	db, err := sql.Open("sqlite", "./blog.db")
@@ -52,16 +63,16 @@ func main() {
 	http.HandleFunc("/subscriptions/", subHandler.HandleUnsubscribeByToken)
 
 	// ---------- RUTAS ADMIN (API KEY) ----------
-	http.HandleFunc("/admin/posts", middleware.APIKeyMiddleware(func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("/admin/posts", middleware.APIKeyMiddleware(apiKey, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
 			postHandler.HandleAdminGetAll(w, r)
 		} else {
-			postHandler.HandleAdminPosts(w, r) // Tu POST actual
+			postHandler.HandleAdminPosts(w, r)
 		}
 	}))
-	http.HandleFunc("/admin/posts/", middleware.APIKeyMiddleware(postHandler.HandleAdminPostByID))
+	http.HandleFunc("/admin/posts/", middleware.APIKeyMiddleware(apiKey, postHandler.HandleAdminPostByID))
 
-	fmt.Println("🚀 Servidor ejecutándose en http://localhost:8080")
+	fmt.Printf("🚀 Servidor ejecutándose en %s\n", baseURL)
 	fmt.Println("\n📋 Endpoints disponibles:")
 	fmt.Println("\n 🔓 PÚBLICOS:")
 	fmt.Println("  GET    /posts")
