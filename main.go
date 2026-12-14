@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 
 	"fuego-blog/internal/middleware"
 	"fuego-blog/internal/service"
@@ -30,6 +31,12 @@ func main() {
 	baseURL := os.Getenv("BLOG_BASE_URL")
 	if baseURL == "" {
 		baseURL = "http://localhost:8080" // Fallback por si no está
+	}
+
+	rawOrigins := os.Getenv("CORS_ALLOWED_ORIGINS")
+	var allowedOrigins []string
+	if rawOrigins != "" {
+		allowedOrigins = strings.Split(rawOrigins, ",")
 	}
 
 	db, err := sql.Open("sqlite", "./blog.db")
@@ -89,7 +96,9 @@ func main() {
 	fmt.Println("  PATCH  /admin/posts/{id}/publish")
 	fmt.Println("  DELETE /admin/posts/{id}")
 
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	log.Fatal(http.ListenAndServe(":8080", middleware.CORSMiddleware(allowedOrigins, func(w http.ResponseWriter, r *http.Request) {
+		http.DefaultServeMux.ServeHTTP(w, r)
+	}))) 
 }
 
 func createTables(db *sql.DB) {
